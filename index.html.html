@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食物人格测试</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-orange-50 to-amber-100 min-h-screen font-sans">
+<div class="max-w-xl mx-auto px-5 py-12">
+
+  <!-- 开始页 -->
+  <div id="page-start" class="text-center space-y-8">
+    <div class="bg-white rounded-2xl p-8 shadow-sm">
+      <h1 class="text-3xl font-bold text-orange-600 mb-3">食物人格测试</h1>
+      <!-- 引导语，左对齐 -->
+      <div class="text-left text-gray-600 mb-6 leading-relaxed">
+        如果把人与食物的关系看作一种性格，每个人都会有自己的 “食物人格”。<br>
+        有人是风味的侦探，在味道里觉察情绪。<br>
+        有人是节律的守护者，在三餐里建立生活秩序。<br>
+        有人是享受当下的美食家，也有人在餐桌上思考生活的意义。<br>
+        还有人，把一餐一饭变成连接人与人的方式。<br>
+        接下来的问题，没有标准答案，也没有对错。请跟随你的第一反应选择答案。<br>
+        整个测试大约需要2–3分钟完成。
+      </div>
+      <p class="text-gray-500 mb-8">回答18题，测出你的专属食物人格</p>
+      <button onclick="startTest()" class="bg-orange-500 text-white px-8 py-3 rounded-xl font-medium hover:bg-orange-600 transition">
+        开始测试
+      </button>
+    </div>
+  </div>
+
+  <!-- 答题页 -->
+  <div id="page-test" class="hidden">
+    <div class="bg-white rounded-2xl p-6 shadow-sm">
+      <div class="flex justify-between text-sm text-gray-400 mb-2">
+        <span>第 <span id="q-num">1</span> / 18 题</span>
+      </div>
+      <div class="h-1.5 w-full bg-gray-100 rounded-full mb-6">
+        <div id="progress" class="h-full bg-orange-500 rounded-full" style="width:0%"></div>
+      </div>
+      <div class="text-orange-500 text-sm font-medium mb-2" id="dim-tag"></div>
+      <h2 id="q-text" class="text-lg font-semibold text-gray-800 mb-6"></h2>
+      <div id="options" class="space-y-3 mb-8"></div>
+      <div class="flex justify-between">
+        <button onclick="prev()" class="border border-gray-200 px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-50" id="btn-prev">上一题</button>
+        <button onclick="next()" class="bg-orange-500 text-white px-5 py-2 rounded-xl font-medium hover:bg-orange-600" id="btn-next" disabled>下一题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结果页 -->
+  <div id="page-result" class="hidden">
+    <div class="bg-white rounded-2xl p-6 shadow-sm text-center">
+      <h2 class="text-2xl font-bold text-gray-800 mb-1">你的食物人格</h2>
+      <p class="text-gray-400 text-sm mb-6">基于18题完整分析</p>
+
+      <div class="grid grid-cols-2 gap-4 mb-8">
+        <div class="bg-orange-50 p-4 rounded-xl">
+          <div class="text-xs text-orange-500 mb-1">主人格</div>
+          <div id="p1" class="text-lg font-bold text-gray-800"></div>
+        </div>
+        <div class="bg-blue-50 p-4 rounded-xl">
+          <div class="text-xs text-blue-500 mb-1">次人格</div>
+          <div id="p2" class="text-lg font-bold text-gray-800"></div>
+        </div>
+      </div>
+
+      <div class="mb-8">
+        <canvas id="radar" height="240"></canvas>
+      </div>
+
+      <div id="main-desc" class="text-left bg-gray-50 p-4 rounded-xl mb-8 text-gray-600 text-sm"></div>
+
+      <div class="space-y-2 mb-8" id="dim-list"></div>
+
+      <button onclick="restart()" class="w-full bg-orange-500 text-white py-3 rounded-xl font-medium hover:bg-orange-600">
+        重新测试
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+// 1 味蕾亲密度
+{ dim:"味蕾亲密度", q:"工作日早晨，你精心准备了一顿丰盛的早餐：一只正在滋滋冒油、生熟恰到好处的煎蛋，一片完美涂上黄油的香烤吐司、一杯手冲咖啡。你会？",
+  opt:[
+    {t:"带走出门在路上应付掉，不耽误时间，咖啡边走边喝。",s:1},
+    {t:"端到桌上，默默打开手机，把昨晚没看完的剧刷完。",s:2},
+    {t:"拍张照片，味道不重要，重要的是记录下来了。",s:2},
+    {t:"营养美味的早餐应该专心享用，美好的一天从早餐开始。",s:3}
+]},
+{ dim:"味蕾亲密度", q:"你正在一场节日聚餐上，菜品大部分和你心意，菜式也很满意，朋友们聊得热火朝天，你感到：",
+  opt:[
+    {t:"稀疏平常、不过如此，吃顿饭嘛，还能有什么感觉呢？",s:1},
+    {t:"吃饱了就会停筷，知足常乐，撑过头就得不偿失了。",s:2},
+    {t:"胃口大开，自己安安静静用餐，听大家聊天真是下饭。",s:2},
+    {t:"腰也不疼了，腿也不酸了，只要聚会不散，我能吃到天涯海角。",s:3}
+]},
+// 替换后的第三题
+{ dim:"味蕾亲密度", q:"下午三点，你正在专注工作，突然感到一阵明显的饥饿感，甚至有点心慌和注意力不集中，这时你会？",
+  opt:[
+    {t:"嘴馋或只是不想工作罢了，不管它，等到晚餐时间再吃。",s:1},
+    {t:"感到烦躁，但决定忍一忍，喝点水或者来杯咖啡。",s:2},
+    {t:"意识到身体需要能量，会休息下吃一点手边的零食（如水果、坚果）来缓解。",s:2},
+    {t:"稍微休息下，吃一些健康的食物，想想自己的午餐是不是吃的太少或者营养不够均衡，考虑以后三餐吃什么是不是需要调整。",s:3}
+]},
+
+// 4 饮食节律性
+{ dim:"饮食节律性", q:"为了保持身材，你制定了一份饮食计划，当面对一份非常诱人但不在你当前计划内的甜点时，你通常会？",
+  opt:[
+    {t:"欣然接受，享受当下，计划可以明天再开始。",s:1},
+    {t:"可能会吃一点，然后通过下一餐少吃来“平衡”。",s:2},
+    {t:"理性拒绝，因为这会打乱我的热量或营养摄入规划。",s:2},
+    {t:"不仅拒绝，甚至会因为这种“诱惑”的出现而感到烦躁或不安。",s:3}
+]},
+{ dim:"饮食节律性", q:"你如何处理“剩菜”？",
+  opt:[
+    {t:"随心所欲，想吃就吃，不想吃就放着或处理掉。",s:1},
+    {t:"为了不浪费，通常会尽量吃完，但不会强迫自己。",s:2},
+    {t:"有明确的处理规则，比如按量留存作为下一餐或直接丢弃。",s:2},
+    {t:"不喜欢吃剩菜，按照用量买新鲜食材烹饪，从源头避免剩余。",s:3}
+]},
+{ dim:"饮食节律性", q:"饱餐一顿后的深夜突然感到饥饿，你的典型反应是？",
+  opt:[
+    {t:"立刻去找点吃的，满足身体的需求最重要。",s:1},
+    {t:"看情况，如果真的很饿就吃一点简单的，比如水果；如果不是特别饿就忍忍。",s:2},
+    {t:"理性判断：是真的饿还是无聊？通常会喝点水，并告诉自己睡前进食不健康。",s:2},
+    {t:"坚决不吃，抵抗住饥饿感是自律的表现。",s:3}
+]},
+
+// 7 饕餮狩猎欲
+{ dim:"饕餮狩猎欲", q:"在确保安全、卫生和符合伦理的前提下，假设以下食材都被做成菜肴摆在你面前。你在尝试哪一类时更不犹豫？",
+  opt:[
+    {t:"猪大肠、猪脑这类家禽家畜的特殊部位。",s:1},
+    {t:"蚕蛹等被广泛食用但形态特殊的食材。",s:2},
+    {t:"在西南少数民族文化中常见但其他地方少见的蛋白质来源，例如竹虫、蚂蚁蛋。",s:2},
+    {t:"藻类蛋白主食等基于未来科技或全新理念的食物。",s:3}
+]},
+{ dim:"饕餮狩猎欲", q:"作为美食爱好者，你被邀请来到一个国际美食市集，有四份食物的样品可以试吃，你会选择的试吃顺序是？",
+  opt:[
+    {t:"外形和饺子相似的食物，馅料除了蔬菜、肉还有奶酪",s:1},
+    {t:"黑黑的，像圆形吐司切片面包，据卖家介绍是由猪血、燕麦和香料混合制成的香肠",s:2},
+    {t:"一碗炖菜，里面有鱼和胡萝卜、土豆、芹菜，奶白色的汤汁十分浓稠，似乎是放了奶油",s:2},
+    {t:"发酵风干后的鲨鱼肉，有人形容味道像消毒水加氨气加海味",s:3}
+]},
+{ dim:"饕餮狩猎欲", q:"当出差到一个陌生城市，而餐饮选择有限的时候，你会怎么做？",
+  opt:[
+    {t:"找到最近的肯德基、麦当劳或其他连锁品牌，主打一个没有希望就不会失望。",s:1},
+    {t:"去街边小摊看看，哪种食物看起来不错就尝试下。",s:2},
+    {t:"从大众点评或小红书上面寻找当地有特色的餐厅或推荐的美食榜单，必吃每家的招牌菜。",s:2},
+    {t:"逛菜市场挑选食材，回酒店或民宿自己烹饪，体验本地食材和做法。",s:3}
+]},
+
+// 10 社交饭友力
+{ dim:"社交饭友力", q:"一群朋友聚餐时，餐桌上有一道神秘料理，每个人都只能靠味道猜食材，这时你更可能会怎么做？",
+  opt:[
+    {t:"朋友递过来一小口，尝了一下之后点头或摇头，然后就不再吃第二口了",s:1},
+    {t:"尝了几口，然后对旁边的朋友说：“这口味挺特别的，你觉得呢？”",s:2},
+    {t:"吃着菜，同时和桌上的人讨论：“这里面好像有蘑菇诶~”",s:2},
+    {t:"提议：“我们来做猜食材游戏吧，每个人轮流猜里面有什么，谁猜对谁有奖励！”",s:3}
+]},
+{ dim:"社交饭友力", q:"周末你和朋友去一家网红餐厅，需要排队 1 小时。服务员提议：“如果愿意和陌生人拼桌，现在立刻有位子。”这时你会？",
+  opt:[
+    {t:"礼貌地表示“我想和朋友/家人单独坐”，宁愿多等一小时，也不愿与陌生人共享餐桌",s:1},
+    {t:"询问对方人数和大致情况，如果是看起来安静的人就同意，如果是热闹的大团体就拒绝，视具体情况而定",s:2},
+    {t:"可以接受，坐下后简单打个招呼，然后各自吃饭，可能会简单聊下菜品，互不打扰但共享空间。",s:2},
+    {t:"自然地打招呼，聊聊菜品口味或排队经历，如果聊得来就互换联系方式，享受这种偶然的相遇。",s:3}
+]},
+{ dim:"社交饭友力", q:"在餐桌上，当你点的一盘大家都爱吃的菜被端上桌后，你的第一反应是？",
+  opt:[
+    {t:"主动说“我们一人几块吧”，或者先把盘子转到自己面前分好。",s:1},
+    {t:"摆上公筷，大家想吃什么夹什么，随意点就好。",s:2},
+    {t:"主动把最好的部分一一夹给朋友们，询问“你要不要这个”，尽可能每个人都照顾到。",s:2},
+    {t:"彼此非常亲密的朋友/家人，很自然地用手拿取或者用自己的餐具把食物分享给其他人。",s:3}
+]},
+
+// 13 食物想象力
+{ dim:"食物想象力", q:"厨房里油烟升起，你正在炉灶前大展身手做一道你喜欢的菜肴。当尝到熟悉的味道，你感到非常幸福，但这时你突然意识到，这一刻不会永远存在。如果只能用一种方式保存这段记忆和感受，你更倾向于哪种方式？",
+  opt:[
+    {t:"把这道菜写成菜谱，随时可以复刻。",s:1},
+    {t:"拍摄视频记录整个做菜的过程。",s:2},
+    {t:"悉心呵护使用的锅具，让它可以保存更久。",s:2},
+    {t:"把这道菜定为每年的固定仪式，约定每年的同一时间重新来做。",s:3}
+]},
+{ dim:"食物想象力", q:"假如“时间”是一道菜，你认为它更像是？",
+  opt:[
+    {t:"一锅随着时间的推移越来越香的炖肉。",s:1},
+    {t:"一盘刚出炉只能趁热吃的酥皮点心。",s:2},
+    {t:"一道自己选择食材、每一份都要重新组合的北京烤鸭卷饼或墨西哥塔可（Taco）。",s:2},
+    {t:"一道粤菜“粥底火锅”，先烫食的海鲜、肉类、蔬菜只是过客，融合了所有精华看似平淡的米粥才是灵魂。",s:3}
+]},
+{ dim:"食物想象力", q:"如果未来餐桌可以随你想象，你会更想要设计什么？",
+  opt:[
+    {t:"可食用的餐具。",s:1},
+    {t:"自动计算营养的碗。",s:2},
+    {t:"根据心率可以改变口味的饮料。",s:2},
+    {t:"一套智能系统，在未来社区的每周聚餐，它可以将大家带来的食材组合成多到新奇菜，等到上桌才知道味道。",s:3}
+]},
+
+// 16 美食哲学家
+{ dim:"美食哲学家", q:"即便不是所有的哲学家都直接讨论过“食物”，但他们关于“人如何存在”的思考，同样适用于如何理解“吃”这件事。下面关于食物的哲学观点，你更认同哪一种？",
+  opt:[
+    {t:"人们必须能够生活，才能创造历史。为了生活，首先需要吃喝、住房、衣服以及其他一些东西。",s:1},
+    {t:"人就是他所吃的东西。",s:2},
+    {t:"人通过选择定义自己。食物亦是自由意志的表达。",s:2},
+    {t:"主观性即真理。真正重要的不是食物本身，而是你与它之间的关系。",s:3}
+]},
+{ dim:"美食哲学家", q:"爱做饭的人总是会对厨房格外看重。如果你拥有一个理想的厨房，它更有可能是什么样子？",
+  opt:[
+    {t:"厨具和电器分类清晰、摆放整齐，常用工具都在伸手可及的位置。厨房布局非常合理，洗、切、炒可以流水线作业，做饭体验感拉满。",s:1},
+    {t:"橱柜收纳整齐，调味料按顺序排列，冰箱里总是有准备好的食材，每次做饭都可以不慌不忙，不用担心这个调味料没有、那个刚用完了。",s:2},
+    {t:"开放式的厨房，有人靠着聊天，有人帮忙洗菜，有人偷吃刚出锅的食物。做饭的过程总是伴随着吵吵闹闹，饭经常做着做着就变成了聚会。",s:2},
+    {t:"不止是做饭的地方，也是能量补充空间。窗边有一张小桌，阳光会透过玻璃落在木质台面上。水壶在慢慢冒气，你偶尔停下动作，发会儿呆，坐一会儿，或者记下一个刚冒出来的念头。",s:3}
+]},
+{ dim:"美食哲学家", q:"如果明天世界重启，今天是你这一阶段人生的“最后一餐”，你会怎么选？",
+  opt:[
+    {t:"秉持“来都来了，别留遗憾”，点最爱吃的食物。",s:1},
+    {t:"留下”我来过的这个世界”的证明，吃妈妈做的菜、小时候味道，和爱的人在一起。",s:2},
+    {t:"选择“把这一刻变成永恒”，去一直很想吃的餐厅，让味蕾记住这个夜晚。",s:2},
+    {t:"到头来才发现“平平淡淡才是真”，选一碗清汤面或者一碗白粥配一点咸菜。",s:3}
+]}
+];
+
+const dimNames = ["味蕾亲密度","饮食节律性","饕餮狩猎欲","社交饭友力","食物想象力","美食哲学家"];
+
+const personMap = {
+  "味蕾亲密度":"味蕾感知者",
+  "饮食节律性":"节律自律者",
+  "饕餮狩猎欲":"美食探索家",
+  "社交饭友力":"暖心饭友",
+  "食物想象力":"食趣创造者",
+  "美食哲学家":"饮食哲思者"
+};
+
+const personDesc = {
+  "味蕾感知者": {
+    title: "味蕾感知者 · 舌尖上的细腻体验家",
+    desc: "你对味道极其敏感，能轻易分辨食物的层次与差别。吃饭对你来说不只是饱腹，更是一场细腻的感官体验。你懂得欣赏食物本身，也更容易被一顿好饭治愈，是天生懂吃、会吃的人。"
+  },
+  "节律自律者": {
+    title: "节律自律者 · 稳定又克制的饮食高手",
+    desc: "你对饮食有清晰的规则感，不轻易被情绪和诱惑带偏。你懂得平衡口腹之欲与身体节奏，作息与进食都相对稳定，是身边人眼中自律又靠谱的类型，身体也会因这份稳定而更舒服。"
+  },
+  "美食探索家": {
+    title: "美食探索家 · 永远在路上的风味猎人",
+    desc: "你对新鲜食物充满好奇，不怕尝试、不惧陌生，总愿意为一口好吃的奔赴远方。无论是小众料理、奇特食材还是本地特色，你都愿意打开味蕾去体验，人生因食物而多了很多乐趣与惊喜。"
+  },
+  "暖心饭友": {
+    title: "暖心饭友 · 餐桌上的温柔小太阳",
+    desc: "对你来说，吃饭最重要的是氛围与人。你擅长照顾同桌人的感受，懂得分享、会接梗、懂分寸，和你一起吃饭永远轻松又舒服。你用食物连接感情，也用温柔治愈身边的人。"
+  },
+  "食趣创造者": {
+    title: "食趣创造者 · 把日子吃成浪漫与想象",
+    desc: "你不只是在吃饭，更是在创造与感受意义。你会把食物和回忆、仪式、故事绑在一起，擅长从一餐一饭里发现诗意与浪漫，哪怕普通日子，也能被你吃出特别的仪式感。"
+  },
+  "饮食哲思者": {
+    title: "饮食哲思者 · 透过食物看懂生活本质",
+    desc: "你习惯从吃里思考人生，食物对你是镜子，也是修行。你懂得在烟火气里保持清醒，在热闹中守住本心，吃得明白、活得通透，简单一餐，也能吃出人生的滋味。"
+  }
+};
+
+let cur = 0;
+let ans = [];
+const $ = id => document.getElementById(id);
+
+function startTest() {
+  $("page-start").classList.add("hidden");
+  $("page-test").classList.remove("hidden");
+  render();
+}
+
+function render() {
+  const q = questions[cur];
+  $("q-num").textContent = cur + 1;
+  $("dim-tag").textContent = q.dim;
+  $("q-text").textContent = q.q;
+  $("progress").style.width = ((cur + 1) / questions.length * 100) + "%";
+  const box = $("options");
+  box.innerHTML = "";
+  q.opt.forEach((o, i) => {
+    const d = document.createElement("div");
+    d.className = "border border-gray-200 p-3 rounded-xl cursor-pointer hover:border-orange-500 transition";
+    d.textContent = o.t;
+    d.onclick = () => {
+      ans[cur] = { dim: q.dim, s: o.s };
+      box.querySelectorAll("div").forEach(x => x.classList.remove("border-orange-500"));
+      d.classList.add("border-orange-500");
+      $("btn-next").disabled = false;
+    };
+    box.appendChild(d);
+  });
+  $("btn-prev").disabled = cur === 0;
+  $("btn-next").disabled = !ans[cur];
+}
+
+function prev() {
+  if (cur > 0) { cur--; render(); }
+}
+
+function next() {
+  if (cur < questions.length - 1) { cur++; render(); }
+  else { calcResult(); }
+}
+
+function calcResult() {
+  const raw = {};
+  dimNames.forEach(d => raw[d] = []);
+  ans.forEach(a => raw[a.dim].push(a.s));
+  
+  const final = {};
+  dimNames.forEach(d => {
+    let sum = raw[d].reduce((a, b) => a + b, 0);
+    const allD = raw[d].every(x => x === 3);
+    if (allD) sum += 1;
+    if (sum < 3) sum = 3;
+    if (sum > 10) sum = 10;
+    if (sum === 9) sum = 10;
+    final[d] = sum;
+  });
+
+  const sorted = Object.entries(final).sort((a, b) => b[1] - a[1]);
+  const main = sorted[0][0];
+  const sub = sorted[1][0];
+  
+  $("page-test").classList.add("hidden");
+  $("page-result").classList.remove("hidden");
+  $("p1").textContent = personMap[main];
+  $("p2").textContent = personMap[sub];
+  
+  const desc = personDesc[personMap[main]];
+  $("main-desc").innerHTML = `<h3 class="font-bold text-gray-800 mb-1">${desc.title}</h3><p>${desc.desc}</p>`;
+
+  const list = $("dim-list");
+  list.innerHTML = "";
+  dimNames.forEach(d => {
+    const sc = final[d];
+    const lv = sc >= 8 ? "高" : sc >= 5 ? "中" : "低";
+    const color = sc >= 8 ? "text-orange-600" : sc >= 5 ? "text-green-600" : "text-gray-400";
+    const item = document.createElement("div");
+    item.className = "flex justify-between items-center text-sm";
+    item.innerHTML = `<span class="text-gray-600">${d}</span><span class="${color} font-medium">${lv} ${sc}分</span>`;
+    list.appendChild(item);
+  });
+
+  new Chart($("radar"), {
+    type: "radar",
+    data: {
+      labels: dimNames,
+      datasets: [{
+        data: dimNames.map(d => final[d]),
+        backgroundColor: "rgba(249,115,22,0.15)",
+        borderColor: "#f97316",
+        borderWidth: 2,
+        pointBackgroundColor: "#f97316"
+      }]
+    },
+    options: {
+      scales: { r: { min: 0, max: 10 } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+function restart() {
+  cur = 0;
+  ans = [];
+  $("page-result").classList.add("hidden");
+  $("page-start").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
